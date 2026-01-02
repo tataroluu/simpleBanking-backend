@@ -1,0 +1,61 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:14
+    container_name: banking_postgres
+    restart: always
+    environment:
+      POSTGRES_USER: banking_user
+      POSTGRES_PASSWORD: banking_pass
+      POSTGRES_DB: banking_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks:
+      - banking_net
+
+  redis:
+    image: redis:7
+    container_name: banking_redis
+    restart: always
+    ports:
+      - "6379:6379"
+    networks:
+      - banking_net
+
+  kafka:
+    image: bitnami/kafka:3.6
+    container_name: banking_kafka
+    restart: always
+    environment:
+      - KAFKA_CFG_BROKER_ID=1
+      - KAFKA_CFG_ZOOKEEPER_CONNECT=zookeeper:2181
+      - KAFKA_CFG_LISTENERS=PLAINTEXT://:9092
+      - KAFKA_CFG_ADVERTISED_LISTENERS=PLAINTEXT://localhost:9092
+      - ALLOW_PLAINTEXT_LISTENER=yes
+    depends_on:
+      - zookeeper
+    ports:
+      - "9092:9092"
+    networks:
+      - banking_net
+
+  zookeeper:
+    image: bitnami/zookeeper:3.8
+    container_name: banking_zookeeper
+    restart: always
+    environment:
+      - ALLOW_ANONYMOUS_LOGIN=yes
+    ports:
+      - "2181:2181"
+    networks:
+      - banking_net
+
+volumes:
+  pgdata:
+
+networks:
+  banking_net:
+    driver: bridge
